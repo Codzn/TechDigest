@@ -1,6 +1,6 @@
 from collectors.news_collector import get_news
 from mail.email_generator import generate_email
-from mail.email_sender import envoyer_veille_technologique
+from mail.send_newsletter import send_newsletter
 from processors.deduplicate import remove_duplicates
 from processors.filtrage import filter_news, articles_sorted_by_score
 from ia.summarizer import summarize_article
@@ -43,12 +43,12 @@ def main():
         summarized_articles = summarize_article(top_articles)
         if not summarized_articles:
             logging.warning("No articles were summarized.")
-            return
+            raise RuntimeError("No articles were summarized; newsletter was not sent")
         html_content = generate_email(summarized_articles)
         if not html_content:
             logging.error("Failed to generate email content.")
-            return
-        envoyer_veille_technologique(html_content)
+            raise RuntimeError("Failed to generate email content.")
+        send_newsletter(html_content)
         logging.info("Pipeline TechDigest completed.")
     except Exception:
         logging.exception("An error occurred during the TechDigest pipeline.")

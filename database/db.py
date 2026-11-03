@@ -25,14 +25,25 @@ def insert_article(article):
             cursor = connection.cursor()
     
             # TABLE CREATION
-            cursor.execute("INSERT INTO techdigest.db VALUES (?,?,?,?,?,?,?,?,?,?)", (article.title, 
-                                                                                      article.description, 
-                                                                                      article.summary, 
-                                                                                      article.category,
-                                                                                      article.url, 
-                                                                                      article.score, 
-                                                                                      article.published_at, 
-                                                                                      article.created_at, 
-                                                                                      article.embedding))
+            cursor.execute("""INSERT INTO articles (title, 
+                           description, 
+                           summary, 
+                           category, 
+                           url, 
+                           score, 
+                           published_at, 
+                           created_at, 
+                           embedding
+                           ) 
+                            VALUES (?,?,?,?,?,?,?,?)""", (
+                                article.title, 
+                                article.description, 
+                                article.summary, 
+                                article.category,
+                                article.url, 
+                                article.score, 
+                                article.published_at,  
+                                article.embedding
+                                ))
 
     

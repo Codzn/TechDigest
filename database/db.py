@@ -25,14 +25,13 @@ def insert_article(article):
             cursor = connection.cursor()
     
             # TABLE CREATION
-            cursor.execute("""INSERT INTO articles (title, 
+            cursor.execute("""INSERT OR IGNORE INTO articles (title, 
                            description, 
                            summary, 
                            category, 
                            url, 
                            score, 
                            published_at, 
-                           created_at, 
                            embedding
                            ) 
                             VALUES (?,?,?,?,?,?,?,?)""", (
@@ -45,5 +44,6 @@ def insert_article(article):
                                 article.published_at,  
                                 article.embedding
                                 ))
+            return cursor.rowcount
 
     

@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 
 def init_db():
     with sqlite3.connect("techdigest.db") as connection:
@@ -21,29 +22,30 @@ def init_db():
         """)
 
 def insert_article(article):
-     with sqlite3.connect("techdigest.db") as connection:
-            cursor = connection.cursor()
-    
-            # TABLE CREATION
-            cursor.execute("""INSERT OR IGNORE INTO articles (title, 
-                           description, 
-                           summary, 
-                           category, 
-                           url, 
-                           score, 
-                           published_at, 
-                           embedding
-                           ) 
-                            VALUES (?,?,?,?,?,?,?,?)""", (
-                                article.title, 
-                                article.description, 
-                                article.summary, 
-                                article.category,
-                                article.url, 
-                                article.score, 
-                                article.published_at,  
-                                article.embedding
-                                ))
-            return cursor.rowcount
+     with closing(sqlite3.connect("techdigest.db")) as connection:
+            with connection:
+                cursor = connection.cursor()
+        
+                # TABLE CREATION
+                cursor.execute("""INSERT OR IGNORE INTO articles (title, 
+                            description, 
+                            summary, 
+                            category, 
+                            url, 
+                            score, 
+                            published_at, 
+                            embedding
+                            ) 
+                                VALUES (?,?,?,?,?,?,?,?)""", (
+                                    article.title, 
+                                    article.description, 
+                                    article.summary, 
+                                    article.category,
+                                    article.url, 
+                                    article.score, 
+                                    article.published_at,  
+                                    article.embedding
+                                    ))
+                return cursor.rowcount
 
     

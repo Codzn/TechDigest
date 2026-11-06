@@ -1,8 +1,8 @@
 import sqlite3
 from contextlib import closing
 
-def init_db():
-    with closing(sqlite3.connect("techdigest.db")) as connection:
+def init_db(db_path="data/techdigest.db"):
+    with closing(sqlite3.connect(db_path)) as connection:
         with connection:
             cursor = connection.cursor()
 
@@ -22,8 +22,8 @@ def init_db():
                 )
             """)
 
-def insert_article(article):
-     with closing(sqlite3.connect("techdigest.db")) as connection:
+def insert_article(article, db_path="data/techdigest.db"):
+     with closing(sqlite3.connect(db_path)) as connection:
             with connection:
                 cursor = connection.cursor()
         

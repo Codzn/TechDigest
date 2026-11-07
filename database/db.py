@@ -6,7 +6,6 @@ def init_db(db_path="data/techdigest.db"):
         with connection:
             cursor = connection.cursor()
 
-            # TABLE CREATION
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS articles (
                 id INTEGER PRIMARY KEY,
@@ -26,8 +25,7 @@ def insert_article(article, db_path="data/techdigest.db"):
      with closing(sqlite3.connect(db_path)) as connection:
             with connection:
                 cursor = connection.cursor()
-        
-                # TABLE CREATION
+    
                 cursor.execute("""INSERT OR IGNORE INTO articles (title, 
                             description, 
                             summary, 

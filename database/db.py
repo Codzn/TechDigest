@@ -52,6 +52,11 @@ def get_existing_urls(db_path="data/techdigest.db"):
         with connection:
             cursor = connection.cursor()
             cursor.execute("SELECT url FROM articles")
-            urls = {row[0] for row in cursor.fetchall()}
-    return urls
+            existing_urls = {row[0] for row in cursor.fetchall()}
+    return existing_urls
+
+def get_new_articles(articles, db_path="data/techdigest.db"):
+    existing_urls = get_existing_urls(db_path)
+    new_articles = [article for article in articles if article.url not in existing_urls]
+    return new_articles
     

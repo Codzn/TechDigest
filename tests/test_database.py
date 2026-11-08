@@ -1,5 +1,5 @@
 import sqlite3
-from database.db import init_db, insert_article
+from database.db import init_db, insert_article, get_existing_urls, get_new_articles
 from model.Article import Article
 
 def test_insert_article(tmp_path):
@@ -55,3 +55,31 @@ def test_insert_duplicate_article(tmp_path):
         cursor.execute("SELECT COUNT(*) FROM articles WHERE url=?", (article.url,))
         count = cursor.fetchone()[0]
     assert count == 1, "Il y a plus d'un article avec la même URL"
+
+def test_get_new_articles(tmp_path):
+    db_path = tmp_path / "test_techdigest.db"
+    init_db(db_path)
+
+    article1 = Article(
+        title="Test Article 1",
+        url="https://example.com/test-article-1",
+        description="This is the first test article."
+    )
+
+    article2 = Article(
+        title="Test Article 2",
+        url="https://example.com/test-article-2",
+        description="This is the second test article."
+    )
+
+    # Insérer le premier article dans la base de données
+    insert_article(article1, db_path)
+
+    # Créer une liste d'articles à vérifier
+    articles_to_check = [article1, article2]
+
+    # Récupérer les nouveaux articles
+    new_articles = get_new_articles(articles_to_check, db_path)
+
+    assert len(new_articles) == 1, "Le nombre de nouveaux articles récupérés est incorrect."
+    assert new_articles[0].url == article2.url, "L'article récupéré n'est pas le bon."

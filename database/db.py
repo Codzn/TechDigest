@@ -47,4 +47,11 @@ def insert_article(article, db_path="data/techdigest.db"):
                                     ))
                 return cursor.rowcount
 
+def get_existing_urls(db_path="data/techdigest.db"):
+    with closing(sqlite3.connect(db_path)) as connection:
+        with connection:
+            cursor = connection.cursor()
+            cursor.execute("SELECT url FROM articles")
+            urls = {row[0] for row in cursor.fetchall()}
+    return urls
     

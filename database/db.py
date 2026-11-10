@@ -31,12 +31,10 @@ def insert_article(article, db_path="data/techdigest.db"):
                 cursor.execute("""INSERT OR IGNORE INTO articles (title, 
                             description, 
                             summary, 
-                            status,
                             category, 
                             url, 
                             score, 
                             published_at, 
-                            status,
                             embedding
                             ) 
                                 VALUES (?,?,?,?,?,?,?,?)""", (

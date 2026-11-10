@@ -6,7 +6,7 @@ class Article:
     url: str
     description: str | None = None
     summary: str | None = None
-    status: str | None = None
+    status: str | None = "PENDING"
     category: str | None = None 
     importance: str | None = None 
     score: float | None = None 

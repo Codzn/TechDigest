@@ -83,3 +83,23 @@ def test_get_new_articles(tmp_path):
 
     assert len(new_articles) == 1, "Le nombre de nouveaux articles récupérés est incorrect."
     assert new_articles[0].url == article2.url, "L'article récupéré n'est pas le bon."
+
+def test_new_article_has_pending_status(tmp_path):
+    db_path = tmp_path / "test_techdigest.db"
+    init_db(db_path)
+
+    article = Article(
+        title="Test Article",
+        url="https://example.com/test-article",
+        description="This is a test article."
+    )
+
+    # Insérer l'article dans la base de données
+    insert_article(article, db_path)
+
+    with sqlite3.connect(db_path) as connection:
+        cursor = connection.cursor()
+        cursor.execute("SELECT status FROM articles WHERE url=?", (article.url,))
+        fetched_status = cursor.fetchone()[0]
+
+    assert fetched_status == "PENDING", "Le statut de l'article inséré n'est pas 'PENDING'."

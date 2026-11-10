@@ -12,11 +12,13 @@ def init_db(db_path="data/techdigest.db"):
                 title TEXT NOT NULL,
                 description TEXT,
                 summary TEXT,
+                status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'COMPLETED', 'FAILED')),
                 category TEXT,
                 url TEXT NOT NULL UNIQUE,
                 score REAL, 
                 published_at TEXT,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 embedding TEXT
                 )
             """)
@@ -29,10 +31,12 @@ def insert_article(article, db_path="data/techdigest.db"):
                 cursor.execute("""INSERT OR IGNORE INTO articles (title, 
                             description, 
                             summary, 
+                            status,
                             category, 
                             url, 
                             score, 
                             published_at, 
+                            status,
                             embedding
                             ) 
                                 VALUES (?,?,?,?,?,?,?,?)""", (

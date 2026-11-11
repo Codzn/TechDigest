@@ -61,4 +61,10 @@ def get_new_articles(articles, db_path="data/techdigest.db"):
     existing_urls = get_existing_urls(db_path)
     new_articles = [article for article in articles if article.url not in existing_urls]
     return new_articles
-    
+
+def get_pending_article(db_path="data/techdigest.db"):
+    with closing(sqlite3.connect(db_path)) as connection:
+            with connection:
+                cursor = connection.cursor()
+                cursor.execute("SELECT status FROM articles WHERE status = 'PENDING'")
+                article_pending_status = cursor.fetchone()

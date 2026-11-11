@@ -102,4 +102,6 @@ def test_new_article_has_pending_status(tmp_path):
         cursor.execute("SELECT status FROM articles WHERE url=?", (article.url,))
         fetched_status = cursor.fetchone()[0]
 
+
+    assert fetched_status != None
     assert fetched_status == "PENDING", "Le statut de l'article inséré n'est pas 'PENDING'."

@@ -67,4 +67,7 @@ def get_pending_article(db_path="data/techdigest.db"):
             with connection:
                 cursor = connection.cursor()
                 cursor.execute("SELECT status FROM articles WHERE status = 'PENDING'")
-                article_pending_status = cursor.fetchone()
+                article_pending_status = cursor.fetchall()
+                for status in article_pending_status:
+                    if status[0] == 'PENDING':
+                        return True

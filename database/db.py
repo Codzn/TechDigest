@@ -1,5 +1,6 @@
 import sqlite3
 from contextlib import closing
+from model.Article import Article
 
 def init_db(db_path="data/techdigest.db"):
     with closing(sqlite3.connect(db_path)) as connection:
@@ -70,16 +71,16 @@ def get_pending_article(db_path="data/techdigest.db"):
                 rows = cursor.fetchall()
                 pending_articles = []
                 for row in rows:
-                    article = {
-                        "title": row[0],
-                        "description": row[1],
-                        "summary": row[2],
-                        "status": row[3],
-                        "category": row[4],
-                        "url": row[5],
-                        "score": row[6],
-                        "published_at": row[7],
-                        "embedding": row[8]
-                    }
+                    article = Article(
+                        title=row[0],
+                        description=row[1],
+                        summary=row[2],
+                        status=row[3],
+                        category=row[4],
+                        url=row[5],
+                        score=row[6],
+                        published_at=row[7],
+                        embedding=row[8]
+                    )
                     pending_articles.append(article)
-                return pending_articles
+    return pending_articles

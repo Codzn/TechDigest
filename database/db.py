@@ -66,20 +66,20 @@ def get_pending_article(db_path="data/techdigest.db"):
     with closing(sqlite3.connect(db_path)) as connection:
             with connection:
                 cursor = connection.cursor()
-                cursor.execute("SELECT title, description, summary, status, category, url, score, published_at,, embedding FROM articles WHERE status = 'PENDING'")
-                row = cursor.fetchall()
+                cursor.execute("SELECT title, description, summary, status, category, url, score, published_at, embedding FROM articles WHERE status = 'PENDING'")
+                rows = cursor.fetchall()
                 pending_articles = []
-                for status in row:
+                for row in rows:
                     article = {
-                        "title": status[0],
-                        "description": status[1],
-                        "summary": status[2],
-                        "status": status[3],
-                        "category": status[4],
-                        "url": status[5],
-                        "score": status[6],
-                        "published_at": status[7],
-                        "embedding": status[8]
+                        "title": row[0],
+                        "description": row[1],
+                        "summary": row[2],
+                        "status": row[3],
+                        "category": row[4],
+                        "url": row[5],
+                        "score": row[6],
+                        "published_at": row[7],
+                        "embedding": row[8]
                     }
                     pending_articles.append(article)
                 return pending_articles

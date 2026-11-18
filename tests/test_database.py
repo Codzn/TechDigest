@@ -1,6 +1,7 @@
 import sqlite3
-from database.db import init_db, insert_article, get_existing_urls, get_new_articles, get_pending_article
+from database.db import *
 from model.Article import Article
+
 
 def test_insert_article(tmp_path):
 
@@ -125,3 +126,24 @@ def test_get_pending_article(tmp_path):
     assert len(pending_articles) == 1, "Le nombre d'articles en attente récupérés est incorrect."
     assert pending_articles[0].url == article.url, "L'article en attente récupéré n'est pas le bon."
     assert isinstance(pending_articles[0], Article), "L'article récupéré n'est pas une instance de la classe Article."
+
+def test_update_article(tmp_path):
+    db_path = tmp_path / "test_techdigest.db"
+    init_db(db_path)
+
+    article = Article(
+            title="Test Article",
+            url="https://example.com/test-article",
+            description="This is a test article."
+        )
+
+    insert_article(article, db_path)
+
+    update_article = update_article_status(article.url, "COMPLETED", db_path)
+
+    assert update_article == 1, "Le nombre d'articles update est incorrect"
+
+
+
+
+

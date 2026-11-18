@@ -84,3 +84,10 @@ def get_pending_article(db_path="data/techdigest.db"):
                     )
                     pending_articles.append(article)
     return pending_articles
+
+def update_article_status(url, status, db_path="data/techdigest.db"):
+    with closing(sqlite3.connect(db_path)) as connection:
+        with connection:
+            cursor = connection.cursor()
+            cursor.execute("UPDATE articles SET status = ?, Updated_at = CURRENT_TIMESTAMP WHERE url = ?", (status, url)) # Update the updated_at timestamp to the current time because he don't change automatically when we update the status
+            return cursor.rowcount # Returns the number of rows updated

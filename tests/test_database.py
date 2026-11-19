@@ -155,6 +155,40 @@ def test_update_article(tmp_path):
 
     assert status == "COMPLETED", "Le status n'as pas été bien modifié"
 
+def test_save_article_summary(tmp_path):
+    db_path = tmp_path / "test_techdigest.db"
+    init_db(db_path)
+
+    article = Article(
+                title="Test Article",
+                url="https://example.com/test-article",
+                description="This is a test article.",
+                status="PENDING"
+            )
+
+    insert_article(article, db_path)
+
+    article.summary = "This is the resume of this article"
+
+    save_article_summary(article.url, article.summary, db_path)
+
+    with closing(sqlite3.connect(db_path)) as connection:
+        with connection :
+            cursor = connection.cursor()
+            cursor.execute(
+                "SELECT summary, status FROM articles " \
+                "WHERE url = ?" , (article.url, )
+            )
+            result = cursor.fetchone()
+
+        assert result is not None, "Aucun article trouvé avec l'URL spécifiée."
+        assert result[0] == article.summary
+        assert result[1] == "COMPLETED"
+
+
+
+    
+
 
 
 

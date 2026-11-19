@@ -91,3 +91,15 @@ def update_article_status(url, status, db_path="data/techdigest.db"):
             cursor = connection.cursor()
             cursor.execute("UPDATE articles SET status = ?, Updated_at = CURRENT_TIMESTAMP WHERE url = ?", (status, url)) # Update the updated_at timestamp to the current time because he don't change automatically when we update the status
             return cursor.rowcount # Returns the number of rows updated
+
+def save_article_summary(url, summary, db_path = "data/techdigest.db"):
+    with closing(sqlite3.connect(db_path)) as connection: 
+        with connection:
+            cursor = connection.cursor()
+            cursor.execute(
+                "UPDATE articles SET summary = ?, " \
+                "status = 'COMPLETED'," \
+                "updated_at = CURRENT_TIMESTAMP " \
+                "WHERE url = ?", (summary, url)
+            )
+            return cursor.rowcount

@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 from database.db import *
 from model.Article import Article
 
@@ -142,6 +143,17 @@ def test_update_article(tmp_path):
     update_article = update_article_status(article.url, "COMPLETED", db_path)
 
     assert update_article == 1, "Le nombre d'articles update est incorrect"
+
+    with closing(sqlite3.connect(db_path)) as connection:
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT status FROM articles WHERE url = ?", (article.url, )
+        )
+        result = cursor.fetchone()
+
+        status = result[0]
+
+    assert status == "COMPLETED", "Le status n'as pas été bien modifié"
 
 
 

@@ -169,21 +169,23 @@ def test_save_article_summary(tmp_path):
     insert_article(article, db_path)
 
     article.summary = "This is the resume of this article"
+    article.category = "Test Category"
 
-    save_article_summary(article.url, article.summary, db_path)
+    save_article_summary(article.url, article.summary, article.category, db_path)
 
     with closing(sqlite3.connect(db_path)) as connection:
         with connection :
             cursor = connection.cursor()
             cursor.execute(
-                "SELECT summary, status FROM articles " \
-                "WHERE url = ?" , (article.url, )
+                "SELECT summary, category, status FROM articles " \
+                "WHERE url = ?" , (article.url,)
             )
             result = cursor.fetchone()
 
         assert result is not None, "Aucun article trouvé avec l'URL spécifiée."
         assert result[0] == article.summary
-        assert result[1] == "COMPLETED"
+        assert result[1] == article.category
+        assert result[2] == "COMPLETED"
 
 
 

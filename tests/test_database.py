@@ -122,7 +122,7 @@ def test_get_pending_article(tmp_path):
     insert_article(article, db_path)
 
     # Récupérer l'article en attente
-    pending_articles = get_pending_article(db_path)
+    pending_articles = get_articles_to_process(db_path)
 
     assert len(pending_articles) == 1, "Le nombre d'articles en attente récupérés est incorrect."
     assert pending_articles[0].url == article.url, "L'article en attente récupéré n'est pas le bon."
@@ -186,6 +186,34 @@ def test_save_article_summary(tmp_path):
         assert result[0] == article.summary
         assert result[1] == article.category
         assert result[2] == "COMPLETED"
+
+def test_mark_article_as_failed(tmp_path):
+    db_path = tmp_path / "test_techDigest.db"
+    init_db(db_path)
+
+    article = Article(
+                    title="Test Article",
+                    url="https://example.com/test-article",
+                    description="This is a test article.",
+                    status="PENDING"
+                )
+    insert_article(article, db_path)
+
+    mark_article_as_failed(article.url, db_path)
+
+    with closing(sqlite3.connect(db_path)) as connection:
+        with connection:
+            cursor = connection.cursor()
+            cursor.execute(
+                "SELECT status FROM articles WHERE url = ?" , (article.url, )
+            )
+
+            status = cursor.fetchone()
+
+    assert status[0] == "FAILED" , "The article was not marked correctly as failed"
+
+
+
 
 
 

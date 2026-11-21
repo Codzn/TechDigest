@@ -63,11 +63,11 @@ def get_new_articles(articles, db_path="data/techdigest.db"):
     new_articles = [article for article in articles if article.url not in existing_urls]
     return new_articles
 
-def get_pending_article(db_path="data/techdigest.db"):
+def get_articles_to_process(db_path="data/techdigest.db"):
     with closing(sqlite3.connect(db_path)) as connection:
             with connection:
                 cursor = connection.cursor()
-                cursor.execute("SELECT title, description, summary, status, category, url, score, published_at, embedding FROM articles WHERE status = 'PENDING'")
+                cursor.execute("SELECT title, description, summary, status, category, url, score, published_at, embedding FROM articles WHERE status in ('PENDING', 'FAILED')")
                 rows = cursor.fetchall()
                 pending_articles = []
                 for row in rows:
@@ -91,6 +91,9 @@ def update_article_status(url, status, db_path="data/techdigest.db"):
             cursor = connection.cursor()
             cursor.execute("UPDATE articles SET status = ?, Updated_at = CURRENT_TIMESTAMP WHERE url = ?", (status, url)) # Update the updated_at timestamp to the current time because he don't change automatically when we update the status
             return cursor.rowcount # Returns the number of rows updated
+
+def mark_article_as_failed(url, db_path="data/techdigest.db"):
+    return update_article_status(url, "FAILED", db_path)
 
 def save_article_summary(url, summary, category, db_path = "data/techdigest.db"):
     with closing(sqlite3.connect(db_path)) as connection: 

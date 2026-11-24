@@ -1,11 +1,14 @@
 from collectors.news_collector import get_news
+from database.db import *
 from mail.email_generator import generate_email
 from mail.send_newsletter import send_newsletter
+from model.Article import Article
 from processors.deduplicate import remove_duplicates
 from processors.filtrage import filter_news, articles_sorted_by_score
 from ia.summarizer import summarize_article
 import logging
 from database.db import init_db
+
 
 logging.basicConfig(level=logging.INFO,
                     format='%(asctime)s - %(levelname)s - %(message)s',
@@ -42,8 +45,26 @@ def main():
         MAX_ARTICLES = 4
         top_articles = unique_articles[:MAX_ARTICLES]
         logging.info(f"Selected top {len(top_articles)} articles for summarization.")
-        
-        summarized_articles = summarize_article(top_articles)
+
+        for article in top_articles:
+            logging.info(f"Article Title: {article.title}, Score: {article.score}, URL: {article.url}")
+            article=Article(
+                title=article.title,
+                description=article.description,
+                summary=article.summary,
+                status=article.status,
+                category=article.category,
+                url=article.url,
+                score=article.score,
+                published_at=article.published_at,
+                embedding=article.embedding
+            )
+            insert_article(article)
+            logging.info(f"Inserted article into database: {article.title}")
+
+        article_to_process = get_articles_to_process()
+
+        summarized_articles = summarize_article(article_to_process)
         if not summarized_articles:
             logging.warning("No articles were summarized.")
             raise RuntimeError("No articles were summarized; newsletter was not sent")
@@ -59,7 +80,7 @@ def main():
 
 if __name__ == "__main__":
     init_db()
-    print("Database initialized sucessfully")
+    print("Database initialized successfully")
     main()
 
 

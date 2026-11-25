@@ -20,7 +20,8 @@ def init_db(db_path="data/techdigest.db"):
                 published_at TEXT,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                embedding TEXT
+                embedding TEXT,
+                important TEXT
                 )
             """)
 
@@ -63,11 +64,11 @@ def get_new_articles(articles, db_path="data/techdigest.db"):
     new_articles = [article for article in articles if article.url not in existing_urls]
     return new_articles
 
-def get_articles_to_process(db_path="data/techdigest.db"):
+def get_articles_to_process(db_path="data/techdigest.db", limit=4):
     with closing(sqlite3.connect(db_path)) as connection:
             with connection:
                 cursor = connection.cursor()
-                cursor.execute("SELECT title, description, summary, status, category, url, score, published_at, embedding FROM articles WHERE status in ('PENDING', 'FAILED')")
+                cursor.execute("SELECT title, description, summary, status, category, url, score, published_at, embedding FROM articles WHERE status in ('PENDING', 'FAILED') ORDER BY score DESC LIMIT ?", (limit,))
                 rows = cursor.fetchall()
                 pending_articles = []
                 for row in rows:

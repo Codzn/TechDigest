@@ -16,7 +16,6 @@ logging.basicConfig(level=logging.INFO,
                               logging.StreamHandler()]
                     )
 
-
 def main():
     """
     Fonction principale qui orchestre le processus de collecte, filtrage, déduplication, résumé et envoi d'articles.
@@ -41,26 +40,27 @@ def main():
             logging.warning("No unique articles found after deduplication.")
             return
         
+        # Insertion des articles uniques dans la base de données
+        for article in unique_articles:
+                    logging.info(f"Article Title: {article.title}, Score: {article.score}, URL: {article.url}")
+                    article=Article(
+                        title=article.title,
+                        description=article.description,
+                        summary=article.summary,
+                        status=article.status,
+                        category=article.category,
+                        url=article.url,
+                        score=article.score,
+                        published_at=article.published_at,
+                        embedding=article.embedding
+                    )
+                    insert_article(article)
+                    logging.info(f"Inserted article into database: {article.title}")
+       
         # Selectionner les 4 articles les plus pertinents
         MAX_ARTICLES = 4
         top_articles = unique_articles[:MAX_ARTICLES]
         logging.info(f"Selected top {len(top_articles)} articles for summarization.")
-
-        for article in top_articles:
-            logging.info(f"Article Title: {article.title}, Score: {article.score}, URL: {article.url}")
-            article=Article(
-                title=article.title,
-                description=article.description,
-                summary=article.summary,
-                status=article.status,
-                category=article.category,
-                url=article.url,
-                score=article.score,
-                published_at=article.published_at,
-                embedding=article.embedding
-            )
-            insert_article(article)
-            logging.info(f"Inserted article into database: {article.title}")
 
         article_to_process = get_articles_to_process()
 

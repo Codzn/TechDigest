@@ -78,3 +78,15 @@ def summarize_article(unique_articles):
 
             
     return summarized_articles
+
+def summarize_one_article(article):
+    """
+    Récupère : Un article filtré.
+    Retour : Un résumé de l'article sous forme de texte. 
+    """
+    summarized_articles = summarize_article([article])
+    if summarized_articles:
+        return summarized_articles[0]
+    else:
+        logging.warning(f"No summary generated for article '{article.title}'.")
+        return None

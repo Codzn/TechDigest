@@ -5,7 +5,7 @@ from mail.send_newsletter import send_newsletter
 from model.Article import Article
 from processors.deduplicate import remove_duplicates
 from processors.filtrage import filter_news, articles_sorted_by_score
-from ia.summarizer import summarize_article
+from ia.summarizer import summarize_article, summarize_one_article
 import logging
 from database.db import init_db
 
@@ -63,11 +63,25 @@ def main():
         logging.info(f"Selected top {len(top_articles)} articles for summarization.")
 
         article_to_process = get_articles_to_process()
+        summarized_articles = []
 
+        for article in article_to_process:
+            logging.info(f"Processing article: {article.title}, URL: {article.url}")
+            summarize_article = summarize_one_article(article)
+            summarized_articles.append(summarize_article)
+            if summarize_article:
+                save_article_summary(summarize_article.url, summarize_article.summary, summarize_article.category)
+            else:
+                logging.warning(f"Failed to summarize article: {article.title}")
+                mark_article_as_failed(article.url)
+
+        """
         summarized_articles = summarize_article(article_to_process)
         if not summarized_articles:
             logging.warning("No articles were summarized.")
             raise RuntimeError("No articles were summarized; newsletter was not sent")
+            """
+        
         html_content = generate_email(summarized_articles)
         if not html_content:
             logging.error("Failed to generate email content.")

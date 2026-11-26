@@ -16,24 +16,20 @@ Elle enverra ensuite un email contenant le résumé généré à l'adresse e-mai
 
 load_dotenv()
 
-def summarize_article(unique_articles):
+def summarize_article(article):
     """
     Récupère : Les articles filtrés dans une liste en fonction des mots-clés définis dans SI_KEYWORDS.
     Retour : Un résumé des articles sous forme de texte. 
     """
     api_key = os.getenv("CLE_GEMINI")
-
+    
     if not api_key:
         raise ValueError("La clé d'API Gemini n'est pas définie dans les variables d'environnement.")
     
     client = genai.Client(api_key=api_key)
-    summarized_articles = []
-    
-    for article in unique_articles:
-        
-        #On crée une nouvelle session de chat vide pour chaque article.
-        for attempt in range(3):  # Essayer jusqu'à 3 fois en cas d'erreur
 
+    for attempt in range(3):  # Essayer jusqu'à 3 fois en cas d'erreur
+    
             try:
                 response = client.models.generate_content(
                     model="gemini-3.6-flash",
@@ -57,7 +53,6 @@ def summarize_article(unique_articles):
                 article.category = data.category
                 article.importance = data.importance
 
-                summarized_articles.append(article)
                 logging.info(f"Resume of the article '{article.title}'")
 
                 break  # Sortir de la boucle si la génération est réussie
@@ -66,7 +61,7 @@ def summarize_article(unique_articles):
                 error_message = str(e)
                 if ("429" in error_message or "RESOURCE_EXHAUSTED" in error_message):  # Vérifier si l'erreur est un dépassement de quota
                     logging.error(f"Quota exceeded or rate limit reached: {e}.")
-                    return summarized_articles  # Retourner les articles déjà résumés avant le dépassement de quota
+                    raise RuntimeError("Quota exceeded or rate limit reached. Please check your API usage and limits.") from e
                 if attempt < 2:  # Si ce n'est pas la dernière tentative
                     delay = 2 ** attempt  # Attendre exponentiellement plus longtemps après chaque échec
                     logging.warning(f"Error during the generation of the resume '{article.title}': {e}. Retrying in {delay} seconds...")
@@ -74,19 +69,9 @@ def summarize_article(unique_articles):
                 else:
                     logging.exception(f"Failed to generate summary for article '{article.title}' after 3 attempts: {e}")
 
-    logging.info(f"Summarized {len(summarized_articles)} out of {len(unique_articles)} articles.")
+    logging.info(f"Summarized the article '{article.title}'.")
 
             
-    return summarized_articles
+    return article
 
-def summarize_one_article(article):
-    """
-    Récupère : Un article filtré.
-    Retour : Un résumé de l'article sous forme de texte. 
-    """
-    summarized_articles = summarize_article([article])
-    if summarized_articles:
-        return summarized_articles[0]
-    else:
-        logging.warning(f"No summary generated for article '{article.title}'.")
-        return None
+

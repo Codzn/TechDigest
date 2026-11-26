@@ -21,7 +21,7 @@ def init_db(db_path="data/techdigest.db"):
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 embedding TEXT,
-                important TEXT
+                importance TEXT
                 )
             """)
 
@@ -96,14 +96,14 @@ def update_article_status(url, status, db_path="data/techdigest.db"):
 def mark_article_as_failed(url, db_path="data/techdigest.db"):
     return update_article_status(url, "FAILED", db_path)
 
-def save_article_summary(url, summary, category, db_path = "data/techdigest.db"):
+def save_article_summary(url, summary, category, importance, db_path = "data/techdigest.db"):
     with closing(sqlite3.connect(db_path)) as connection: 
         with connection:
             cursor = connection.cursor()
             cursor.execute(
-                "UPDATE articles SET summary = ?, category = ?, " \
+                "UPDATE articles SET summary = ?, category = ?, importance = ?, " \
                 "status = 'COMPLETED'," \
                 "updated_at = CURRENT_TIMESTAMP " \
-                "WHERE url = ?", (summary, category, url)
+                "WHERE url = ?", (summary, category, importance, url)
             )
             return cursor.rowcount

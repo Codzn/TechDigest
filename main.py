@@ -5,7 +5,7 @@ from mail.send_newsletter import send_newsletter
 from model.Article import Article
 from processors.deduplicate import remove_duplicates
 from processors.filtrage import filter_news, articles_sorted_by_score
-from ia.summarizer import summarize_article, summarize_one_article
+from ia.summarizer import summarize_article
 import logging
 from database.db import init_db
 
@@ -62,10 +62,10 @@ def main():
 
         for article in article_to_process:
             logging.info(f"Processing article: {article.title}, URL: {article.url}")
-            summarize_article = summarize_one_article(article)
+            summarize_article = summarize_article(article)
             if summarize_article:
                 summarized_articles.append(summarize_article)
-                save_article_summary(summarize_article.url, summarize_article.summary, summarize_article.category)
+                save_article_summary(summarize_article.url, summarize_article.summary, summarize_article.category, summarize_article.importance)
             else:
                 logging.warning(f"Failed to summarize article: {article.title}")
                 mark_article_as_failed(article.url)

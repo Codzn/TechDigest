@@ -26,11 +26,11 @@ def test_summarize_article(monkeypatch):
         fake_client = mock_client.return_value
         fake_client.models.generate_content.return_value = fake_response
 
-        result = summarize_article([article])
+        result = summarize_article(article)
 
         # Assert the expected values
     assert len(result) == 1
-    assert result[0] is article
+    assert result is article
     assert article.summary == "Une entreprise adopte une solution d'IA."
     assert article.category == "Intelligence artificielle"
     assert article.importance == "Élevée"
@@ -79,7 +79,7 @@ def summarize_article_continue_after_failure(monkeypatch):
             Exception("Erreur serveur 503"),
             fake_response
             ]
-        result = summarize_article([article_failed, article_success])
+        result = summarize_article(article_failed)
 
         assert len(result) == 1
         assert result[0] is article_success
@@ -118,7 +118,7 @@ def test_summarize_article_stops_on_quota_exceeded(monkeypatch):
             Exception("429 RESOURCE_EXHAUSTED")
         ]
 
-        result = summarize_article([article_success, article_blocked])
+        result = summarize_article(article_success)
 
     assert len(result) == 1
     assert result[0] is article_success

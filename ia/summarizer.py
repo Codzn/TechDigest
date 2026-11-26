@@ -68,6 +68,7 @@ def summarize_article(article):
                     time.sleep(delay)
                 else:
                     logging.exception(f"Failed to generate summary for article '{article.title}' after 3 attempts: {e}")
+                    raise RuntimeError(f"Failed to generate summary for article '{article.title}' after 3 attempts.") from e
 
     logging.info(f"Summarized the article '{article.title}'.")
 

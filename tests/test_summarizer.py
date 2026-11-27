@@ -2,6 +2,7 @@ from model.Article import Article
 from unittest.mock import patch, Mock
 from ia.summarizer import summarize_article
 import pytest
+from Exception import ExceededQuotaError
 
 def test_summarize_article(monkeypatch):
 
@@ -111,8 +112,8 @@ def test_summarize_article_failure(monkeypatch):
             Exception("Erreur serveur 503"),
             ]
         
-    with pytest.raises(Exception) as excinfo:
-        summarize_article(article)
+        with pytest.raises(Exception):
+            summarize_article(article)
 
 def test_summarize_article_stops_on_quota_exceeded(monkeypatch):
 
@@ -123,22 +124,14 @@ def test_summarize_article_stops_on_quota_exceeded(monkeypatch):
         url="https://example.com/success"
     )
 
-    fake_response = Mock()
-    fake_response.text = (
-        '{"summary": "Résumé valide", '
-        '"category": "IA", '
-        '"importance": "Élevée"}'
-    )
-
     with patch("ia.summarizer.genai.Client") as mock_client:
         generate_content = (
             mock_client.return_value.models.generate_content
         )
 
         generate_content.side_effect = [
-            fake_response,
             Exception("429 RESOURCE_EXHAUSTED: Quota exceeded")
         ]
 
-    with pytest.raises(RuntimeError) as excinfo:
-        summarize_article(article)
+        with pytest.raises(ExceededQuotaError):
+            summarize_article(article)

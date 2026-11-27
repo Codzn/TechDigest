@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from ia.ArticleIaGuide import ArticleIaGuide
 import time
 import logging
+from Exception import ExceededQuotaError
 
 """
 Ma fonction reçoit un ensemble d'articles filtrés et renvoie un résumé de ces articles sous forme de texte.
@@ -61,7 +62,7 @@ def summarize_article(article):
                 error_message = str(e)
                 if ("429" in error_message or "RESOURCE_EXHAUSTED" in error_message):  # Vérifier si l'erreur est un dépassement de quota
                     logging.error(f"Quota exceeded or rate limit reached: {e}.")
-                    raise RuntimeError("Quota exceeded or rate limit reached. Please check your API usage and limits.") from e
+                    raise ExceededQuotaError("Quota exceeded or rate limit reached. Please check your API usage and limits.") from e
                 if attempt < 2:  # Si ce n'est pas la dernière tentative
                     delay = 2 ** attempt  # Attendre exponentiellement plus longtemps après chaque échec
                     logging.warning(f"Error during the generation of the resume '{article.title}': {e}. Retrying in {delay} seconds...")

@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 from ia.ArticleIaGuide import ArticleIaGuide
 import time
 import logging
-from Exception import ExceededQuotaError
+from TechDigestError import ExceededQuotaError, SummarizationError
 
 """
 Ma fonction reçoit un ensemble d'articles filtrés et renvoie un résumé de ces articles sous forme de texte.
@@ -16,6 +16,8 @@ Elle enverra ensuite un email contenant le résumé généré à l'adresse e-mai
 """
 
 load_dotenv()
+
+MAX_RETRIES = 3  # Nombre maximum de tentatives en cas d'erreur
 
 def summarize_article(article):
     """
@@ -29,7 +31,7 @@ def summarize_article(article):
     
     client = genai.Client(api_key=api_key)
 
-    for attempt in range(3):  # Essayer jusqu'à 3 fois en cas d'erreur
+    for attempt in range(MAX_RETRIES):  # Essayer jusqu'à 3 fois en cas d'erreur
     
             try:
                 response = client.models.generate_content(
@@ -63,13 +65,13 @@ def summarize_article(article):
                 if ("429" in error_message or "RESOURCE_EXHAUSTED" in error_message):  # Vérifier si l'erreur est un dépassement de quota
                     logging.error(f"Quota exceeded or rate limit reached: {e}.")
                     raise ExceededQuotaError("Quota exceeded or rate limit reached. Please check your API usage and limits.") from e
-                if attempt < 2:  # Si ce n'est pas la dernière tentative
+                if attempt < MAX_RETRIES - 1:  # Si ce n'est pas la dernière tentative
                     delay = 2 ** attempt  # Attendre exponentiellement plus longtemps après chaque échec
                     logging.warning(f"Error during the generation of the resume '{article.title}': {e}. Retrying in {delay} seconds...")
                     time.sleep(delay)
                 else:
                     logging.exception(f"Failed to generate summary for article '{article.title}' after 3 attempts: {e}")
-                    raise RuntimeError(f"Failed to generate summary for article '{article.title}' after 3 attempts.") from e
+                    raise SummarizationError(f"Failed to generate summary for article '{article.title}' after 3 attempts.") from e
 
     logging.info(f"Summarized the article '{article.title}'.")
 

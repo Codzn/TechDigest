@@ -2,7 +2,7 @@ from model.Article import Article
 from unittest.mock import patch, Mock
 from ia.summarizer import summarize_article
 import pytest
-from Exception import ExceededQuotaError
+from TechDigestError import ExceededQuotaError, SummarizationError
 
 def test_summarize_article(monkeypatch):
 
@@ -22,7 +22,7 @@ def test_summarize_article(monkeypatch):
         '"importance": "Élevée"}'
     )
 
-    # Patch the requests.get method to return the fake response
+    # Patch the Gemini method to return the fake response
     with patch("ia.summarizer.genai.Client") as mock_client: # Replace the real gemini with a mock
 
         fake_client = mock_client.return_value 
@@ -35,12 +35,8 @@ def test_summarize_article(monkeypatch):
     assert result.summary == "Une entreprise adopte une solution d'IA."
     assert result.category == "Intelligence artificielle"
     assert result.importance == "Élevée"
-    assert (
-    mock_client.return_value.models.generate_content.return_value
-    is fake_response
-)
 
-# mock_client.return_value.models.generate_content.assert_called_once()
+    mock_client.return_value.models.generate_content.assert_called_once() # Check that the generate_content method was called exactly once
 
 def test_summarize_article_continue_after_failure(monkeypatch):
     monkeypatch.setenv("CLE_GEMINI", "fake_api_key")
@@ -79,9 +75,9 @@ def test_summarize_article_continue_after_failure(monkeypatch):
         assert result.summary == "Une entreprise adopte une solution d'IA."
         assert result.category == "Intelligence artificielle"
         assert result.importance == "Élevée"
+        assert mock_client.return_value.models.generate_content.call_count == 3  # Check that the generate_content method was called 3 times
 
 def test_summarize_article_failure(monkeypatch):
-
     monkeypatch.setenv("CLE_GEMINI", "fake_api_key")
    
     # Créez un article de test
@@ -112,8 +108,11 @@ def test_summarize_article_failure(monkeypatch):
             Exception("Erreur serveur 503"),
             ]
         
+        
         with pytest.raises(Exception):
             summarize_article(article)
+
+        assert mock_client.return_value.models.generate_content.call_count == 3  # Check that the generate_content method was called 3 times
 
 def test_summarize_article_stops_on_quota_exceeded(monkeypatch):
 
@@ -135,3 +134,5 @@ def test_summarize_article_stops_on_quota_exceeded(monkeypatch):
 
         with pytest.raises(ExceededQuotaError):
             summarize_article(article)
+
+        mock_client.return_value.models.generate_content.assert_called_once()  # Check that the generate_content method was called exactly once

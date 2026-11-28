@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 from ia.ArticleIaGuide import ArticleIaGuide
 import time
 import logging
-from TechDigestError import ExceededQuotaError, SummarizationError
+from exceptions import ExceededQuotaError, SummarizationError
 
 """
 Ma fonction reçoit un ensemble d'articles filtrés et renvoie un résumé de ces articles sous forme de texte.
@@ -31,7 +31,7 @@ def summarize_article(article):
     
     client = genai.Client(api_key=api_key)
 
-    for attempt in range(MAX_RETRIES):  # Essayer jusqu'à 3 fois en cas d'erreur
+    for attempt in range(MAX_RETRIES):  
     
             try:
                 response = client.models.generate_content(
@@ -70,8 +70,8 @@ def summarize_article(article):
                     logging.warning(f"Error during the generation of the resume '{article.title}': {e}. Retrying in {delay} seconds...")
                     time.sleep(delay)
                 else:
-                    logging.exception(f"Failed to generate summary for article '{article.title}' after 3 attempts: {e}")
-                    raise SummarizationError(f"Failed to generate summary for article '{article.title}' after 3 attempts.") from e
+                    logging.exception(f"Failed to generate summary for article '{article.title}' after {MAX_RETRIES} attempts: {e}")
+                    raise SummarizationError(f"Failed to generate summary for article '{article.title}' after {MAX_RETRIES} attempts.") from e
 
     logging.info(f"Summarized the article '{article.title}'.")
 

@@ -1,8 +1,8 @@
 from model.Article import Article
 from unittest.mock import patch, Mock
-from ia.summarizer import summarize_article
+from ia.summarizer import summarize_article, MAX_RETRIES
 import pytest
-from TechDigestError import ExceededQuotaError, SummarizationError
+from exceptions import ExceededQuotaError, SummarizationError
 
 def test_summarize_article(monkeypatch):
 
@@ -109,10 +109,10 @@ def test_summarize_article_failure(monkeypatch):
             ]
         
         
-        with pytest.raises(Exception):
+        with pytest.raises(SummarizationError):
             summarize_article(article)
 
-        assert mock_client.return_value.models.generate_content.call_count == 3  # Check that the generate_content method was called 3 times
+        assert mock_client.return_value.models.generate_content.call_count == MAX_RETRIES  # Check that the generate_content method was called 3 times
 
 def test_summarize_article_stops_on_quota_exceeded(monkeypatch):
 

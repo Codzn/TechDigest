@@ -1,5 +1,5 @@
 from collectors.news_collector import get_news
-from database.db import *
+from database.db import insert_article, get_articles_to_process, save_article_summary, mark_article_as_failed
 from mail.email_generator import generate_email
 from mail.send_newsletter import send_newsletter
 from model.Article import Article
@@ -8,6 +8,7 @@ from processors.filtrage import filter_news, articles_sorted_by_score
 from ia.summarizer import summarize_article
 import logging
 from database.db import init_db
+from exceptions import SummarizationError, ExceededQuotaError
 
 
 logging.basicConfig(level=logging.INFO,
@@ -27,6 +28,8 @@ def main():
             return
         
         logging.info(f"Fetched {len(news['articles'])} articles.")
+
+        print(news)
         
         cleaned_news = filter_news(news)
         if not cleaned_news:
@@ -43,17 +46,6 @@ def main():
         # Insertion des articles uniques dans la base de données
         for article in unique_articles:
                     logging.info(f"Article Title: {article.title}, Score: {article.score}, URL: {article.url}")
-                    article=Article(
-                        title=article.title,
-                        description=article.description,
-                        summary=article.summary,
-                        status=article.status,
-                        category=article.category,
-                        url=article.url,
-                        score=article.score,
-                        published_at=article.published_at,
-                        embedding=article.embedding
-                    )
                     insert_article(article)
                     logging.info(f"Inserted article into database: {article.title}")
 
@@ -62,14 +54,20 @@ def main():
 
         for article in article_to_process:
             logging.info(f"Processing article: {article.title}, URL: {article.url}")
-            summarize_article = summarize_article(article)
-            if summarize_article:
-                summarized_articles.append(summarize_article)
-                save_article_summary(summarize_article.url, summarize_article.summary, summarize_article.category, summarize_article.importance)
-            else:
-                logging.warning(f"Failed to summarize article: {article.title}")
+            try:
+                summarize_one_article = summarize_article(article)
+                summarized_articles.append(summarize_one_article)
+                save_article_summary(summarize_one_article.url, summarize_one_article.summary, summarize_one_article.category, summarize_one_article.importance)
+            except SummarizationError as e:
+                logging.error(f"Error occurred while summarizing article: {article.title}, Error: {e}")
                 mark_article_as_failed(article.url)
+            except ExceededQuotaError as e:
+                logging.error(f"Quota exceeded while processing article: {article.title}, Error: {e}")
+                break
 
+        if len(summarized_articles) == 0:
+             logging.info("No article to summarize")
+             return 0 
         
         html_content = generate_email(summarized_articles)
         if not html_content:

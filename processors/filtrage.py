@@ -55,7 +55,8 @@ def filter_news(data):
                     title=title,
                     description=description,
                     score=score,
-                    url=article["url"]
+                    url=article["url"],
+                    published_at=article["publishedAt"]
                 ))
     except KeyError:
         logging.error("Error: Invalid data format")

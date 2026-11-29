@@ -63,7 +63,7 @@ def test_summarize_article_continue_after_failure(monkeypatch):
             mock_client.return_value.models.generate_content
         )
 
-        generate_content.side_effect = [              # Simulate multiple failures before success
+        generate_content.side_effect = [         # Simulate multiple failures
             Exception("Erreur serveur 503"),
             Exception("Erreur serveur 503"),
             fake_response
@@ -100,19 +100,17 @@ def test_summarize_article_failure(monkeypatch):
         
         generate_content = (
             mock_client.return_value.models.generate_content
-        )
+        ) 
 
-        generate_content.side_effect = [              # Simulate multiple failures before success
-            Exception("Erreur serveur 503"),
-            Exception("Erreur serveur 503"),
-            Exception("Erreur serveur 503"),
+        generate_content.side_effect = [
+            [Exception("Erreur serveur 503")] * MAX_RETRIES              # Simulate multiple failures before success
             ]
         
         
         with pytest.raises(SummarizationError):
             summarize_article(article)
 
-        assert mock_client.return_value.models.generate_content.call_count == MAX_RETRIES  # Check that the generate_content method was called 3 times
+        assert mock_client.return_value.models.generate_content.call_count == MAX_RETRIES  # Check that the generate_content method was called exactly MAX_RETRIES times
 
 def test_summarize_article_stops_on_quota_exceeded(monkeypatch):
 

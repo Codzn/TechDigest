@@ -2,7 +2,6 @@ from collectors.news_collector import get_news
 from database.db import insert_article, get_articles_to_process, save_article_summary, mark_article_as_failed
 from mail.email_generator import generate_email
 from mail.send_newsletter import send_newsletter
-from model.Article import Article
 from processors.deduplicate import remove_duplicates
 from processors.filtrage import filter_news, articles_sorted_by_score
 from ia.summarizer import summarize_article
@@ -28,8 +27,6 @@ def main():
             return
         
         logging.info(f"Fetched {len(news['articles'])} articles.")
-
-        print(news)
         
         cleaned_news = filter_news(news)
         if not cleaned_news:
@@ -67,7 +64,7 @@ def main():
 
         if len(summarized_articles) == 0:
              logging.info("No article to summarize")
-             return 0 
+             return 
         
         html_content = generate_email(summarized_articles)
         if not html_content:

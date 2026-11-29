@@ -6,3 +6,4 @@ __pycache__
 .DS_Store
 .vscode/
 .data/techdigest.db
+data/techdigest.db

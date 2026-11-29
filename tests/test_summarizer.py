@@ -102,9 +102,8 @@ def test_summarize_article_failure(monkeypatch):
             mock_client.return_value.models.generate_content
         ) 
 
-        generate_content.side_effect = [
-            [Exception("Erreur serveur 503")] * MAX_RETRIES              # Simulate multiple failures before success
-            ]
+        generate_content.side_effect = [Exception("Erreur serveur 503")] * MAX_RETRIES              # Simulate multiple failures before success
+        
         
         
         with pytest.raises(SummarizationError):

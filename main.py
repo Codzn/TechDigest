@@ -53,8 +53,8 @@ def main():
             logging.info(f"Processing article: {article.title}, URL: {article.url}")
             try:
                 summarize_one_article = summarize_article(article)
-                summarized_articles.append(summarize_one_article)
                 save_article_summary(summarize_one_article.url, summarize_one_article.summary, summarize_one_article.category, summarize_one_article.importance)
+                summarized_articles.append(summarize_one_article)
             except SummarizationError as e:
                 logging.error(f"Error occurred while summarizing article: {article.title}, Error: {e}")
                 mark_article_as_failed(article.url)

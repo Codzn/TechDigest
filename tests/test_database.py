@@ -213,6 +213,67 @@ def test_mark_article_as_failed(tmp_path):
 
     assert status[0] == "FAILED" , "The article was not marked correctly as failed"
 
+def test_get_article_to_process_limit(tmp_path):
+    db_path = tmp_path / "test_techDigest.db"
+    init_db(db_path)
+
+    article0 = Article(
+                        title="Test A",
+                        url="https://example.com/test-a",
+                        description="This is a test article.",
+                        status="PENDING"
+                    )
+
+    article1 = Article(
+                        title="Test B",
+                        url="https://example.com/test-b",
+                        description="This is a test.",
+                        status="PENDING"
+                    )
+
+    article2 = Article(
+                        title="Test C",
+                        url="https://example.com/test-c",
+                        description="Tzevezv.",
+                        status="PENDING"
+                    )
+    article3 = Article(
+                        title="TEST D",
+                        url="https://example.com/test-d",
+                        description="This is aQQQCQ.",
+                        status="PENDING"
+                    )
+    article4 = Article(
+                        title="TEST E",
+                        url="https://example.com/test-e",
+                        description="This evjz.",
+                        status="PENDING"
+                    )
+    article5 = Article(
+                        title="TEST F",
+                        url="https://example.com/test-f",
+                        description="FKEVZK.",
+                        status="PENDING"
+                    )
+    article6 = Article(
+                        title="TEST G",
+                        url="https://example.com/test-g",
+                        description="TVZVEZEZ.",
+                        status="PENDING"
+                    )
+    articles = []
+    articles.extend([article0, article1, article2, article3, article4, article5, article6])
+
+    for article in articles:
+        insert_article(article, db_path)
+
+    pending_article = get_articles_to_process(db_path)
+
+    assert len(pending_article) == 4
+
+    
+    
+
 
 
 

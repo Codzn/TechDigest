@@ -217,59 +217,17 @@ def test_get_article_to_process_limit(tmp_path):
     db_path = tmp_path / "test_techDigest.db"
     init_db(db_path)
 
-    article0 = Article(
-                        title="Test A",
-                        url="https://example.com/test-a",
-                        description="This is a test article.",
-                        status="PENDING",
-                        score=1
-                    )
-
-    article1 = Article(
-                        title="Test B",
-                        url="https://example.com/test-b",
-                        description="This is a test.",
-                        status="PENDING",
-                        score=2
-                    )
-
-    article2 = Article(
-                        title="Test C",
-                        url="https://example.com/test-c",
-                        description="Tzevezv.",
-                        status="PENDING",
-                        score=0
-                    )
-    article3 = Article(
-                        title="TEST D",
-                        url="https://example.com/test-d",
-                        description="This is aQQQCQ.",
-                        status="PENDING",
-                        score=4
-                    )
-    article4 = Article(
-                        title="TEST E",
-                        url="https://example.com/test-e",
-                        description="This evjz.",
-                        status="PENDING",
-                        score=2
-                    )
-    article5 = Article(
-                        title="TEST F",
-                        url="https://example.com/test-f",
-                        description="FKEVZK.",
-                        status="PENDING",
-                        score= 5
-                    )
-    article6 = Article(
-                        title="TEST G",
-                        url="https://example.com/test-g",
-                        description="TVZVEZEZ.",
-                        status="PENDING",
-                        score=6
-                    )
     articles = []
-    articles.extend([article0, article1, article2, article3, article4, article5, article6])
+
+    for i in range(7):
+        articles.append(Article(
+            title=f"Titre {i}",
+            url = f"https://example.com/{i}",
+            description=f"Description n°{i}",
+            status=f"PENDING",
+            score=0 + i
+        ))
+
 
     for article in articles:
         insert_article(article, db_path)

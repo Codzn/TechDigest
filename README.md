@@ -57,7 +57,8 @@ The application is orchestrated by `main.py`. Each module has a single responsib
 ## Features
 
 - **News collection:** Retrieves articles through NewsAPI.
-- **Relevance filtering:** Uses normalized text, weighted keywords, and a configurable score threshold.
+- **Relevance filtering:** Uses normalized text, weighted keywords, and a configurable score threshold (`SCORE_THRESHOLD`).
+- **Filter evaluation:** Measures the precision and recall of the filter on a hand-labeled dataset.
 - **Duplicate detection:** Compares article titles using Jaccard similarity within a run, and URL uniqueness in the database across runs.
 - **Persistent processing queue:** Stores every article in SQLite with a processing status (`PENDING`, `COMPLETED`, `FAILED`) and timestamps.
 - **Prioritized processing:** Summarizes only the highest-scoring pending articles on each run.
@@ -72,7 +73,7 @@ The application is orchestrated by `main.py`. Each module has a single responsib
 ## Project Structure
 
 ```text
-TechDigest-Intelligence/
+TechDigest/
 ├── collectors/
 │   └── news_collector.py      # NewsAPI collection
 ├── processors/
@@ -89,6 +90,10 @@ TechDigest-Intelligence/
 ├── mail/
 │   ├── email_generator.py     # HTML newsletter generation
 │   └── send_newsletter.py     # Gmail SMTP delivery
+├── scripts/
+│   └── evaluate_filter.py     # Precision / recall of the relevance filter
+├── data/
+│   └── test_articles.json     # Hand-labeled articles used for the evaluation
 ├── tests/                     # pytest test suite
 ├── exceptions.py              # Application exception hierarchy
 ├── main.py                    # Pipeline orchestration
@@ -110,7 +115,7 @@ Retrieves French-language news articles from the last seven days through NewsAPI
 
 Normalizes the article text, skips articles without a title, a description, a URL, or a publication date, and calculates a relevance score using weighted keywords. Keywords found in the title count double.
 
-Articles must exceed the configured score threshold to be retained.
+Articles must score strictly above `SCORE_THRESHOLD` to be retained. When at least two keywords appear in the title, bonus points are added.
 
 ### 3. Duplicate detection
 
@@ -192,8 +197,8 @@ If no article could be summarized, no newsletter is sent.
 Clone the repository:
 
 ```bash
-git clone https://github.com/Codzn/TechDigest-Intelligence.git
-cd TechDigest-Intelligence
+git clone https://github.com/Codzn/TechDigest.git
+cd TechDigest
 ```
 
 Create and activate a virtual environment.
@@ -276,6 +281,28 @@ The tests never call the real external services:
 - Database tests run on a temporary SQLite file created with pytest's `tmp_path`.
 - The test suite covers filtering, deduplication, news collection errors, the database queue (insertion, duplicates, statuses, ordering and limit), the summarizer (success, retry then success, final failure, quota), and email generation and sending.
 
+## Filter Evaluation
+
+The relevance filter is evaluated like a classification model. `data/test_articles.json` contains articles labeled by hand with `expected_relevant`, and the script compares this label with the filter's decision:
+
+```bash
+python -m scripts.evaluate_filter
+```
+
+It prints the confusion counts (true/false positives and negatives), the misclassified articles, and two metrics:
+
+- **Precision** = TP / (TP + FP): among the articles kept, the share that are really relevant.
+- **Recall** = TP / (TP + FN): among the relevant articles, the share that the filter keeps.
+
+Precision is the priority: the newsletter only contains a few articles, so an off-topic article costs more than a missed one.
+
+| Version | Precision | Recall |
+|---|---|---|
+| Initial keyword weights | 85% | 89% |
+| Generic terms (`cloud`, `AI`, `machine learning`) down-weighted, domain terms (`digital twin`, `predictive maintenance`, `industry 4.0`) up-weighted, title bonus fixed | 100% | 100% |
+
+The dataset contains only 30 articles, and the weights were tuned on it, so these scores are optimistic: they measure how well the filter fits this dataset, not how it performs on unseen articles. A larger labeled dataset, split between tuning and testing, would give a more reliable measure.
+
 ## Automated Execution
 
 The GitHub Actions workflow runs every Monday at 08:00 UTC and can also be started manually (`workflow_dispatch`). It:
@@ -304,7 +331,7 @@ TechDigest depends on external services, so every run cannot be guaranteed to su
 
 - **Ephemeral database on GitHub Actions:** each workflow run starts on a fresh machine, so the SQLite database is not kept between scheduled runs. The persistent queue currently only works for local executions.
 - **No retry limit across runs:** an article that always fails stays `FAILED` and is selected again on every run.
-- Keyword-based filtering may miss relevant articles that use unexpected terminology.
+- Keyword-based filtering may miss relevant articles that use unexpected terminology, and the evaluation dataset is small (30 articles).
 - Jaccard similarity works on titles and cannot detect every semantic duplicate.
 - AI-generated summaries may be incomplete or inaccurate.
 - SMTP acceptance does not guarantee inbox delivery.
@@ -314,7 +341,7 @@ TechDigest depends on external services, so every run cannot be guaranteed to su
 
 - Persist the database between GitHub Actions runs (artifact, cache, or hosted database)
 - Add an attempt counter and a `BLOCKED` status for articles that fail repeatedly
-- Measure the precision and recall of the relevance filter
+- Extend the labeled dataset and keep a separate test set to evaluate the filter on unseen articles
 - Semantic duplicate detection and search using embeddings
 - Improved observability and reporting of partial failures
 - Cloud deployment and Infrastructure as Code

@@ -55,7 +55,7 @@ def test_summarize_article_continue_after_failure(monkeypatch):
         '"importance": "Élevée"}'
     )
 
-    # Patch the requests.get method to return the fake response
+    # Patch the Gemini client
     with patch("ia.summarizer.genai.Client") as mock_client,\
     patch("ia.summarizer.time.sleep"):
         
@@ -63,7 +63,7 @@ def test_summarize_article_continue_after_failure(monkeypatch):
             mock_client.return_value.models.generate_content
         )
 
-        generate_content.side_effect = [         # Simulate multiple failures
+        generate_content.side_effect = [         # Simulate two failures before a success
             Exception("Erreur serveur 503"),
             Exception("Erreur serveur 503"),
             fake_response
@@ -94,7 +94,7 @@ def test_summarize_article_failure(monkeypatch):
         '"importance": "Élevée"}'
     )
 
-    # Patch the requests.get method to return the fake response
+    # Patch the Gemini client
     with patch("ia.summarizer.genai.Client") as mock_client,\
     patch("ia.summarizer.time.sleep"):
         
@@ -102,7 +102,7 @@ def test_summarize_article_failure(monkeypatch):
             mock_client.return_value.models.generate_content
         ) 
 
-        generate_content.side_effect = [Exception("Erreur serveur 503")] * MAX_RETRIES              # Simulate multiple failures before success
+        generate_content.side_effect = [Exception("Erreur serveur 503")] * MAX_RETRIES              # Simulate a failure on every attempt
         
         
         

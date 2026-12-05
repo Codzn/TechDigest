@@ -5,34 +5,34 @@ from dotenv import load_dotenv
 from ia.ArticleIaGuide import ArticleIaGuide
 import time
 import logging
+from exceptions import ExceededQuotaError, SummarizationError
 
 """
 Ma fonction reçoit un ensemble d'articles filtrés et renvoie un résumé de ces articles sous forme de texte.
-Elle utilise le modèle de génération de texte "gemini-3.6-flash" pour générer un résumé en français pour chaque article, en incluant le titre et la description de l'article. 
+Elle utilise le modèle de génération de texte "gemini-1.5-flash" pour générer un résumé en français pour chaque article, en incluant le titre et la description de l'article. 
 Le résumé est ensuite renvoyé sous forme de texte.
 
+Elle enverra ensuite un email contenant le résumé généré à l'adresse e-mail spécifiée dans la variable d'environnement EMAIL_DESTINATAIRE.
 """
 
 load_dotenv()
 
-def summarize_article(unique_articles):
+MAX_RETRIES = 3  # Nombre maximum de tentatives en cas d'erreur
+
+def summarize_article(article):
     """
     Récupère : Les articles filtrés dans une liste en fonction des mots-clés définis dans SI_KEYWORDS.
     Retour : Un résumé des articles sous forme de texte. 
     """
     api_key = os.getenv("CLE_GEMINI")
-
+    
     if not api_key:
         raise ValueError("La clé d'API Gemini n'est pas définie dans les variables d'environnement.")
     
     client = genai.Client(api_key=api_key)
-    summarized_articles = []
-    
-    for article in unique_articles:
-        
-        #On crée une nouvelle session de chat vide pour chaque article.
-        for attempt in range(3):  # Essayer jusqu'à 3 fois en cas d'erreur
 
+    for attempt in range(MAX_RETRIES):  
+    
             try:
                 response = client.models.generate_content(
                     model="gemini-3.6-flash",
@@ -41,8 +41,6 @@ def summarize_article(unique_articles):
                         system_instruction="""You are an expert in Information Systems. Summarise the article in French in 1 paragraph of 4 to 6 sentences.
                                 Keep the important information, the context and the main consequences.
                                 The summary must be detailed enough for a person to understand the interest of the article without reading the original article.
-                                Also give a short category in French (for example: Intelligence artificielle, Cybersécurité, Cloud, Data, ERP / CRM, Industrie 4.0)
-                                and rate the importance of the article for an Information Systems professional.
                             """,
                         response_mime_type="application/json",
                         response_schema=ArticleIaGuide,
@@ -58,7 +56,6 @@ def summarize_article(unique_articles):
                 article.category = data.category
                 article.importance = data.importance
 
-                summarized_articles.append(article)
                 logging.info(f"Resume of the article '{article.title}'")
 
                 break  # Sortir de la boucle si la génération est réussie
@@ -67,15 +64,18 @@ def summarize_article(unique_articles):
                 error_message = str(e)
                 if ("429" in error_message or "RESOURCE_EXHAUSTED" in error_message):  # Vérifier si l'erreur est un dépassement de quota
                     logging.error(f"Quota exceeded or rate limit reached: {e}.")
-                    return summarized_articles  # Retourner les articles déjà résumés avant le dépassement de quota
-                if attempt < 2:  # Si ce n'est pas la dernière tentative
+                    raise ExceededQuotaError("Quota exceeded or rate limit reached. Please check your API usage and limits.") from e
+                if attempt < MAX_RETRIES - 1:  # Si ce n'est pas la dernière tentative
                     delay = 2 ** attempt  # Attendre exponentiellement plus longtemps après chaque échec
                     logging.warning(f"Error during the generation of the resume '{article.title}': {e}. Retrying in {delay} seconds...")
                     time.sleep(delay)
                 else:
-                    logging.exception(f"Failed to generate summary for article '{article.title}' after 3 attempts: {e}")
+                    logging.exception(f"Failed to generate summary for article '{article.title}' after {MAX_RETRIES} attempts: {e}")
+                    raise SummarizationError(f"Failed to generate summary for article '{article.title}' after {MAX_RETRIES} attempts.") from e
 
-    logging.info(f"Summarized {len(summarized_articles)} out of {len(unique_articles)} articles.")
+    logging.info(f"Summarized the article '{article.title}'.")
 
             
-    return summarized_articles
+    return article
+
+

@@ -1,6 +1,8 @@
 from model.Article import Article
 from unittest.mock import patch, Mock
-from ia.summarizer import summarize_article
+from ia.summarizer import summarize_article, MAX_RETRIES
+import pytest
+from exceptions import ExceededQuotaError, SummarizationError
 
 def test_summarize_article(monkeypatch):
 
@@ -20,39 +22,27 @@ def test_summarize_article(monkeypatch):
         '"importance": "Élevée"}'
     )
 
-    # Patch the requests.get method to return the fake response
-    with patch("ia.summarizer.genai.Client") as mock_client:
+    # Patch the Gemini method to return the fake response
+    with patch("ia.summarizer.genai.Client") as mock_client: # Replace the real gemini with a mock
 
-        fake_client = mock_client.return_value
-        fake_client.models.generate_content.return_value = fake_response
+        fake_client = mock_client.return_value 
+        fake_client.models.generate_content.return_value = fake_response # Gemini will return the fake response when generate_content is called
 
-        result = summarize_article([article])
+        result = summarize_article(article)
 
         # Assert the expected values
-    assert len(result) == 1
-    assert result[0] is article
-    assert article.summary == "Une entreprise adopte une solution d'IA."
-    assert article.category == "Intelligence artificielle"
-    assert article.importance == "Élevée"
-    assert (
-    mock_client.return_value.models.generate_content.return_value
-    is fake_response
-)
+    assert result is article
+    assert result.summary == "Une entreprise adopte une solution d'IA."
+    assert result.category == "Intelligence artificielle"
+    assert result.importance == "Élevée"
 
-    mock_client.return_value.models.generate_content.assert_called_once()
+    mock_client.return_value.models.generate_content.assert_called_once() # Check that the generate_content method was called exactly once
 
 def test_summarize_article_continue_after_failure(monkeypatch):
-
     monkeypatch.setenv("CLE_GEMINI", "fake_api_key")
-
-    article_failed = Article(
-        title="Article en échec",
-        url="https://example.com/failed"
-    )
-   
    
     # Créez un article de test
-    article_success = Article(
+    article = Article(
         title="L'IA dans les entreprises",
         url="https://example.com/article",
         description="Une entreprise adopte une nouvelle solution d'IA."
@@ -65,7 +55,7 @@ def test_summarize_article_continue_after_failure(monkeypatch):
         '"importance": "Élevée"}'
     )
 
-    # Patch the requests.get method to return the fake response
+    # Patch the Gemini client
     with patch("ia.summarizer.genai.Client") as mock_client,\
     patch("ia.summarizer.time.sleep"):
         
@@ -73,39 +63,61 @@ def test_summarize_article_continue_after_failure(monkeypatch):
             mock_client.return_value.models.generate_content
         )
 
-        generate_content.side_effect = [
-            Exception("Erreur serveur 503"),
+        generate_content.side_effect = [         # Simulate two failures before a success
             Exception("Erreur serveur 503"),
             Exception("Erreur serveur 503"),
             fake_response
             ]
-        result = summarize_article([article_failed, article_success])
+        
+        result = summarize_article(article)
 
-        assert len(result) == 1
-        assert result[0] is article_success
-        assert article_success.summary == "Une entreprise adopte une solution d'IA."
-        assert article_success.category == "Intelligence artificielle"
-        assert article_failed.summary is None
-        assert generate_content.call_count == 4
+        assert result is article
+        assert result.summary == "Une entreprise adopte une solution d'IA."
+        assert result.category == "Intelligence artificielle"
+        assert result.importance == "Élevée"
+        assert mock_client.return_value.models.generate_content.call_count == 3  # Check that the generate_content method was called 3 times
+
+def test_summarize_article_failure(monkeypatch):
+    monkeypatch.setenv("CLE_GEMINI", "fake_api_key")
+   
+    # Créez un article de test
+    article = Article(
+        title="L'IA dans les entreprises",
+        url="https://example.com/article",
+        description="Une entreprise adopte une nouvelle solution d'IA."
+    )
+
+    fake_response = Mock()
+    fake_response.text = (
+        '{"summary": "Une entreprise adopte une solution d\'IA.",'
+        '"category": "Intelligence artificielle",'
+        '"importance": "Élevée"}'
+    )
+
+    # Patch the Gemini client
+    with patch("ia.summarizer.genai.Client") as mock_client,\
+    patch("ia.summarizer.time.sleep"):
+        
+        generate_content = (
+            mock_client.return_value.models.generate_content
+        ) 
+
+        generate_content.side_effect = [Exception("Erreur serveur 503")] * MAX_RETRIES              # Simulate a failure on every attempt
+        
+        
+        
+        with pytest.raises(SummarizationError):
+            summarize_article(article)
+
+        assert mock_client.return_value.models.generate_content.call_count == MAX_RETRIES  # Check that the generate_content method was called exactly MAX_RETRIES times
 
 def test_summarize_article_stops_on_quota_exceeded(monkeypatch):
 
     monkeypatch.setenv("CLE_GEMINI", "fake-api-key")
 
-    article_success = Article(
+    article = Article(
         title="Article réussi",
         url="https://example.com/success"
-    )
-    article_blocked = Article(
-        title="Article bloqué",
-        url="https://example.com/blocked"
-    )
-
-    fake_response = Mock()
-    fake_response.text = (
-        '{"summary": "Résumé valide", '
-        '"category": "IA", '
-        '"importance": "Élevée"}'
     )
 
     with patch("ia.summarizer.genai.Client") as mock_client:
@@ -114,14 +126,10 @@ def test_summarize_article_stops_on_quota_exceeded(monkeypatch):
         )
 
         generate_content.side_effect = [
-            fake_response,
-            Exception("429 RESOURCE_EXHAUSTED")
+            Exception("429 RESOURCE_EXHAUSTED: Quota exceeded")
         ]
 
-        result = summarize_article([article_success, article_blocked])
+        with pytest.raises(ExceededQuotaError):
+            summarize_article(article)
 
-    assert len(result) == 1
-    assert result[0] is article_success
-    assert article_success.summary == "Résumé valide"
-    assert article_blocked.summary is None
-    assert generate_content.call_count == 2
+        mock_client.return_value.models.generate_content.assert_called_once()  # Check that the generate_content method was called exactly once

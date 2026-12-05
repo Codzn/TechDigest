@@ -1,16 +1,21 @@
 from collectors.news_collector import get_news
+from database.db import insert_article, get_articles_to_process, save_article_summary, mark_article_as_failed
 from mail.email_generator import generate_email
 from mail.send_newsletter import send_newsletter
 from processors.deduplicate import remove_duplicates
 from processors.filtrage import filter_news, articles_sorted_by_score
 from ia.summarizer import summarize_article
 import logging
+from database.db import init_db
+from exceptions import SummarizationError, ExceededQuotaError
+
 
 logging.basicConfig(level=logging.INFO,
                     format='%(asctime)s - %(levelname)s - %(message)s',
                     handlers=[logging.FileHandler("techdigest.log"), 
                               logging.StreamHandler()]
                     )
+
 def main():
     """
     Fonction principale qui orchestre le processus de collecte, filtrage, déduplication, résumé et envoi d'articles.
@@ -35,15 +40,32 @@ def main():
             logging.warning("No unique articles found after deduplication.")
             return
         
-        # Selectionner les 4 articles les plus pertinents
-        MAX_ARTICLES = 4
-        top_articles = unique_articles[:MAX_ARTICLES]
-        logging.info(f"Selected top {len(top_articles)} articles for summarization.")
+        # Insertion des articles uniques dans la base de données
+        for article in unique_articles:
+                    logging.info(f"Article Title: {article.title}, Score: {article.score}, URL: {article.url}")
+                    insert_article(article)
+                    logging.info(f"Inserted article into database: {article.title}")
+
+        article_to_process = get_articles_to_process()
+        summarized_articles = []
+
+        for article in article_to_process:
+            logging.info(f"Processing article: {article.title}, URL: {article.url}")
+            try:
+                summarize_one_article = summarize_article(article)
+                save_article_summary(summarize_one_article.url, summarize_one_article.summary, summarize_one_article.category, summarize_one_article.importance)
+                summarized_articles.append(summarize_one_article)
+            except SummarizationError as e:
+                logging.error(f"Error occurred while summarizing article: {article.title}, Error: {e}")
+                mark_article_as_failed(article.url)
+            except ExceededQuotaError as e:
+                logging.error(f"Quota exceeded while processing article: {article.title}, Error: {e}")
+                break
+
+        if len(summarized_articles) == 0:
+             logging.info("No article to summarize")
+             return 
         
-        summarized_articles = summarize_article(top_articles)
-        if not summarized_articles:
-            logging.warning("No articles were summarized.")
-            raise RuntimeError("No articles were summarized; newsletter was not sent")
         html_content = generate_email(summarized_articles)
         if not html_content:
             logging.error("Failed to generate email content.")
@@ -55,6 +77,8 @@ def main():
         raise
 
 if __name__ == "__main__":
+    init_db()
+    print("Database initialized successfully")
     main()
 
 

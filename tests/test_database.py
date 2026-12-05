@@ -235,6 +235,10 @@ def test_get_article_to_process_limit(tmp_path):
     pending_article = get_articles_to_process(db_path)
 
     assert len(pending_article) == 4
+    assert pending_article[0].score == 6
+    assert pending_article[1].score == 5
+    assert pending_article[2].score == 4
+    assert pending_article[3].score == 3
 
     
     

@@ -1,5 +1,5 @@
 from collectors.news_collector import get_news
-from database.db import insert_article, get_articles_to_process, save_article_summary, mark_article_as_failed
+from database.db import insert_article, get_articles_to_process, save_article_summary, mark_article_as_failed, get_recent_titles
 from mail.email_generator import generate_email
 from mail.send_newsletter import send_newsletter
 from processors.deduplicate import remove_duplicates
@@ -34,11 +34,13 @@ def main():
             return
         
         sorted_news = articles_sorted_by_score(cleaned_news)
-        unique_articles = remove_duplicates(sorted_news)
+        already_seen_titles = get_recent_titles(days=21)  # sujets déjà en base ces 3 dernières semaines
+        unique_articles = remove_duplicates(sorted_news, already_seen_titles)
+        logging.info(f"{len(sorted_news) - len(unique_articles)} duplicate articles removed.")
         
         if not unique_articles:
-            logging.warning("No unique articles found after deduplication.")
-            return
+            # Pas de return ici : il peut rester des articles en attente en base à résumer.
+            logging.info("No new unique articles after deduplication.")
         
         # Insertion des articles uniques dans la base de données
         for article in unique_articles:

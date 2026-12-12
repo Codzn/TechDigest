@@ -54,8 +54,8 @@ def filter_news(data):
             score = calculate_score(title, description)
             if score > SCORE_THRESHOLD:   # Seuil de score pour inclure l'article dans les résultats filtrés
                 filtered_news.append(Article(
-                    title=title,
-                    description=description,
+                    title=article["title"].strip(),  # titre d'origine : plus lisible et nécessaire au dédoublonnage
+                    description=article["description"].strip(),
                     score=score,
                     url=article["url"],
                     published_at=article["publishedAt"]

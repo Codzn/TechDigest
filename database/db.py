@@ -59,6 +59,20 @@ def get_existing_urls(db_path="data/techdigest.db"):
             existing_urls = {row[0] for row in cursor.fetchall()}
     return existing_urls
 
+def get_recent_titles(days=21, db_path="data/techdigest.db"):
+    """
+    Titres des articles enregistrés ces derniers jours.
+    Sert à ne pas renvoyer un sujet déjà traité les semaines précédentes.
+    """
+    with closing(sqlite3.connect(db_path)) as connection:
+        with connection:
+            cursor = connection.cursor()
+            cursor.execute(
+                "SELECT title FROM articles WHERE created_at >= datetime('now', ?)",
+                (f"-{int(days)} days",)
+            )
+            return [row[0] for row in cursor.fetchall()]
+
 def get_new_articles(articles, db_path="data/techdigest.db"):
     existing_urls = get_existing_urls(db_path)
     new_articles = [article for article in articles if article.url not in existing_urls]
